@@ -1,0 +1,87 @@
+<style>
+/* Set the page colors and widen the layout once the operating controls appear. */
+:root{--ink:#14243c;--muted:#72829b;--blue:#2563eb;--line:#e2eaf5}
+.stApp{background:#f5f8fc}
+.block-container{max-width:1390px;padding-top:2rem;padding-bottom:2rem}
+.block-container:has(#operate){max-width:1600px}
+header[data-testid="stHeader"]{background:transparent}
+[data-testid="stToolbar"]{opacity:.6}
+/* Style the page header, introduction, and assembly-to-operation navigation. */
+.masthead{display:flex;flex-wrap:wrap;align-items:center;gap:24px;padding:5px 0 22px;border-bottom:1px solid var(--line)}
+.brand{font-size:clamp(27px,3vw,40px);font-weight:850;letter-spacing:1.1px;white-space:nowrap}.brand-light{font-weight:400;color:#8090aa;margin-left:3px}.brand-icon{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;background:#e7f0ff;border:1px solid #cddffb;color:#2563eb;border-radius:10px;margin-right:9px;font-size:24px;vertical-align:middle}
+.sssf-tag{margin-left:auto;color:#4c719b;font-size:12px;letter-spacing:1.1px;font-weight:700;background:#eaf1fa;padding:8px 11px;border-radius:20px;white-space:nowrap}
+.hero{padding:36px 0 24px;position:relative;max-width:900px}
+.hero h1{font-size:clamp(36px,4.5vw,58px);font-weight:780;line-height:1.10;letter-spacing:-2.5px;margin:0 0 17px}
+.hero h1{color:var(--blue)}
+.hero p{color:#74849b;font-size:17px;line-height:1.85;max-width:710px;margin:0}
+.journey{display:flex;align-items:center;gap:16px;margin:9px 0 16px;padding:14px 18px;background:#fff;border:1px solid var(--line);border-radius:12px;color:#98a5b7;font-size:14px;font-weight:650}
+.journey .current{color:#2563eb}.journey .done{color:#2a9478}.journey i{height:1px;background:#e0e8f3;width:45px}
+.journey a{color:#647c9b;text-decoration:none!important;padding:5px 3px;border-radius:5px;cursor:pointer}
+.journey a:hover{color:#2563eb;background:#edf4ff}.journey .locked{opacity:.65}
+.section-heading[id]{scroll-margin-top:75px}
+.jump-links{margin:6px 0 14px}.jump-links a{display:inline-block;padding:10px 14px;border:1px solid #cbdcf7;background:#edf4ff;border-radius:8px;font-size:15px;font-weight:650;color:#2563eb;text-decoration:none!important}
+.jump-links a:hover{background:#dfeaff}
+.section-heading{display:grid;grid-template-columns:31px minmax(0,1fr);gap:6px 13px;align-items:center;margin:16px 0 12px}
+.step-number{width:31px;height:31px;display:flex;align-items:center;justify-content:center;background:#e7effd;border:1px solid #d5e3f9;border-radius:9px;font-size:14px;font-weight:750;color:#2563eb}
+.section-heading h2{font-size:24px;letter-spacing:-.45px;line-height:1.3;margin:0;padding:0;font-weight:750}
+.section-heading p{grid-column:2;color:#526883;font-size:15px;line-height:1.65;margin:0}
+.learning-strip{display:flex;align-items:center;gap:25px;background:#eaf1fc;border:1px solid #d9e6f9;padding:17px 21px;border-radius:12px;margin:10px 0 16px;font-size:15px;color:#577299}.learning-strip b{color:#345987;white-space:nowrap}
+.panel-kicker{font-size:13px;font-weight:750;letter-spacing:1.6px;color:#6d819e;margin:2px 0 18px}
+.control-group-label{font-size:12px;font-weight:750;letter-spacing:.8px;color:#6d819e;margin:0 0 8px}
+.control-divider{height:1px;background:#e7edf6;margin:16px 0}
+.live-note{font-size:13px;color:#6d819e;padding:12px 0;text-align:right}
+/* Stack the operating controls and diagram when the window gets narrower. */
+@media(max-width:1050px){
+    [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .panel-kicker){flex-direction:column}
+    [data-testid="stHorizontalBlock"]:has(> [data-testid="stColumn"] .panel-kicker)>[data-testid="stColumn"]{width:100%;flex:1 1 auto}
+}
+/* Lay out the result cards and their expandable formulas. */
+.metrics{display:grid;align-items:start;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:15px;margin:16px 0 12px}
+.metric-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:19px 20px;position:relative;overflow:hidden}
+.metric-card:before{content:"";position:absolute;top:0;left:0;width:4px;height:100%;background:#4289ea}.metric-card.red:before{background:#e8758c}.metric-card.purple:before{background:#9b85d1}.metric-card.green:before{background:#4da58c}
+.metric-label{font-size:12px;font-weight:750;letter-spacing:1.15px;color:#7d8da4}.metric-value{font-size:32px;line-height:1.3;letter-spacing:-1px;font-weight:750;margin:8px 0;color:#1f3553}
+.metric-value span{font-size:15px;color:#8795a8;font-weight:500;margin-left:7px;letter-spacing:0}.metric-note{font-size:13px;color:#7d8da4}
+.metric-value.rate-equation{font-size:clamp(21px,1.8vw,30px);letter-spacing:-.5px;overflow-wrap:anywhere}
+.metric-value.rate-equation sub{font-size:.65em;letter-spacing:0}
+.metric-value.rate-equation span{font-size:.65em;color:inherit;font-weight:inherit}
+.metric-card summary{cursor:pointer;list-style:none}
+.metric-card summary>span{display:block}
+.metric-card summary::-webkit-details-marker{display:none}
+.metric-card summary:focus-visible{outline:2px solid #2563eb;outline-offset:4px}
+.metric-card .metric-note{color:#315682;font-size:14px}
+.metric-card .metric-note:before{content:"▸ ";}.metric-card[open] .metric-note:before{content:"▾ ";}
+.metric-formula{border-top:1px solid var(--line);margin-top:12px;padding-top:12px;font-size:16px;color:#234c81}
+.metric-formula p{font-size:15px;margin:6px 0 0;color:#455c79}
+.metric-card.teal:before{background:#34a3ac}
+.math-fraction{display:inline-flex;flex-direction:column;text-align:center;vertical-align:middle;line-height:1.2;white-space:nowrap}
+.math-fraction>span{padding:2px 3px}
+.math-fraction>span:first-child{border-bottom:1px solid currentColor}
+.balance-banner{border:1px solid #dce8f8;background:#eaf2ff;border-radius:10px;padding:18px 20px;color:#315682;font-size:17px;display:flex;align-items:center;gap:12px 22px;flex-wrap:wrap}
+.balance-title{font-size:16px;letter-spacing:1.1px;font-weight:750}
+.balance-equation b{font-size:23px;font-weight:700}
+.balance-equation div{margin-top:3px}
+.balance-banner small{margin-left:auto;font-size:15px}
+.subheading{font-size:21px!important;font-weight:720!important;letter-spacing:-.4px;margin:18px 0 8px!important;padding:0!important}
+/* Allow wide tables to scroll and highlight the selected state and totals. */
+.table-scroll{overflow:auto;border:1px solid var(--line);border-radius:12px;background:white;margin-bottom:10px}
+.lab-table{border-collapse:collapse;width:100%;font-size:17px;text-align:right;white-space:nowrap}
+.lab-table th{background:#f0f4fa;color:#526986;font-size:16px;font-weight:650;text-align:right;padding:12px 14px;border-bottom:1px solid var(--line);line-height:1.65}
+.lab-table th small{font-weight:400;color:#576b85;font-size:15px}.lab-table td{padding:14px;border-bottom:1px solid #eef2f8;color:#35506f;font-variant-numeric:tabular-nums}
+.lab-table th:first-child,.lab-table th:nth-child(2),.lab-table td:first-child,.lab-table td:nth-child(2){text-align:left}
+.lab-table tr:last-child td{border-bottom:0}.lab-table tr.active td{background:#f0f6ff}.lab-table tr.active td:first-child{box-shadow:inset 3px 0 #397deb;color:#2563eb;font-weight:750}.lab-table tr.total td{background:#edf3fc;font-weight:750;color:#315682}
+.lab-table .expectation th,.lab-table .expectation td{background:#f6f9ff;border-top:1px solid var(--line);border-bottom:0;color:#29496f;font-weight:650}
+.lab-table .expectation td{text-align:center;line-height:1.6}
+.phase-badge{font-size:15px;background:#f1f5fa;padding:4px 7px;border-radius:20px;color:#6480a0}
+div[data-testid="stVerticalBlockBorderWrapper"]>div{background:white;border-color:var(--line)!important;border-radius:14px!important}
+div[data-testid="stVerticalBlockBorderWrapper"]{border-color:var(--line)!important;border-radius:14px!important}
+div[data-testid="stNumberInput"],div[data-testid="stSelectbox"]{font-size:15px}
+div[data-testid="stWidgetLabel"] p{font-size:15px!important;color:#455c79;font-weight:550}
+div[data-testid="stCaptionContainer"] p{font-size:15px;line-height:1.65;color:#526883}
+.stButton button,.stDownloadButton button{font-size:15px;border-radius:9px;min-height:42px}
+div[data-testid="stAlert"]{border-radius:11px;font-size:15px}
+.footer{margin-top:35px;padding-top:21px;border-top:1px solid var(--line);font-size:13px;letter-spacing:1.2px;color:#69809e;font-weight:750}
+.footer span{float:right;font-size:13px;color:#586e89;font-weight:400;letter-spacing:0}
+@media(max-width:800px){.masthead{gap:8px}.journey{gap:8px}.journey i{width:12px}.balance-banner small{margin-left:0}.learning-strip{display:block}.learning-strip span{display:block;margin-top:6px}.footer span{float:none;display:block;margin-top:8px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+

@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Frost Lab · build and follow the cycle</title>
+<style>
+:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#14243c;font-size:16px}
+*{box-sizing:border-box}body{margin:0;background:transparent}
+button,select{font:inherit}button{cursor:pointer}button:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #8bb8ff;outline-offset:3px}
+.wrap{background:#fff;border:1px solid #e3eaf4;border-radius:20px;padding:20px 24px 14px;overflow:hidden}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}.eyebrow{font-size:14px;letter-spacing:1.8px;font-weight:750;color:#526883}
+.cycle-note{margin:4px 0 0;color:#526883;font-size:13px;line-height:1.5}
+.status{border-radius:30px;padding:6px 10px;background:#edf4ff;color:#2563eb;font-size:14px;font-weight:700}.status.running{background:#e8f7f1;color:#197259}
+.status.invalid{background:#fff5df;color:#956a17}
+.stage{position:relative;margin:4px auto 0;max-width:900px;aspect-ratio:900/540}
+svg{display:block;width:100%;height:100%;overflow:visible}
+.stage.builder{display:grid;grid-template-columns:24% minmax(0,1fr) 24%;grid-template-rows:auto auto auto;align-items:center;gap:12px 0;aspect-ratio:auto;margin-top:18px;max-width:1060px}
+.stage.builder>svg{grid-column:1/-1;grid-row:2;height:auto;aspect-ratio:1220/484}
+.slot{position:relative;min-width:0;background:#fff;border:2px dashed #b8cbe6;border-radius:12px;padding:10px;box-shadow:0 5px 15px #1b477008;width:100%;max-width:280px;justify-self:center;z-index:2}
+.slot.over{border-color:#2563eb;background:#edf4ff}.slot.filled{border-style:solid;border-color:#7fa7df}
+.slot small{display:block;font-size:13px;font-weight:750;letter-spacing:1.3px;color:#6f82a0;margin-bottom:5px}.slot select{width:100%;min-width:0;padding:5px 1px;border:0;background:transparent;font-size:15px;color:#14243c}
+.slot[data-slot="0"]{grid-column:2;grid-row:1}.slot[data-slot="1"]{grid-column:3;grid-row:2}.slot[data-slot="2"]{grid-column:2;grid-row:3}.slot[data-slot="3"]{grid-column:1;grid-row:2}
+.palette{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:7px 0 12px}
+.part{padding:12px;border:1px solid #dce6f3;border-radius:10px;background:#f8fbff;color:#294469;font-size:15px;font-weight:650;cursor:grab;flex:1 1 180px;max-width:225px;text-align:left;align-self:stretch}
+.part-name{display:block;font-weight:750;margin-bottom:6px}.part-description{display:block;font-size:14px;line-height:1.6;color:#526883;font-weight:400;white-space:normal}
+.slot-clue{font-size:13px;color:#526883;line-height:1.4;margin-top:5px;white-space:normal}
+.state-inspector{background:#edf4ff;border:1px solid #d9e6fa;border-radius:10px;padding:12px 15px;margin:12px 0 2px;font-size:15px;line-height:1.65}
+.state-inspector strong{color:#24538a}.state-inspector p{margin:5px 0 0;color:#617b9a}
+.tour-controls{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:12px}
+.tour-controls[hidden],.tour-controls button[hidden]{display:none}
+.tour-controls button{border:1px solid #cbdcf7;border-radius:8px;padding:7px 12px;color:#244c80;background:#f5f9ff;font-size:14px;font-weight:650}
+.tour-controls button:hover{background:#e7f0ff}
+.tour-note{font-size:13px;color:#526883;margin-left:6px}
+.process-readings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:9px 0}
+.process-reading{border:1px solid #d9e6fa;border-radius:8px;padding:7px 10px;background:#fff}
+.process-reading span{display:block;color:#465e7b}
+.process-button{cursor:pointer}
+.process-button:hover .device-hit,.process-button:focus-visible .device-hit,.process-button[aria-pressed="true"] .device-hit{fill:#e9f2ff;stroke:#8bb8ff}
+.active-energy{stroke-width:5;filter:drop-shadow(0 0 3px #5d8edb)}
+.tour-marker{pointer-events:none}
+.state-equation{display:block;text-align:center;margin-top:8px;color:#24538a;font-size:17px}
+.state-equation .fraction{display:inline-grid;text-align:center;vertical-align:middle;line-height:1.3}
+.state-equation .fraction>span{padding:0 4px}
+.state-equation .fraction>span:first-child{border-bottom:1px solid currentColor}
+.part:hover{background:#edf4ff;border-color:#90b4e9}.foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin-top:5px;min-height:34px}
+.hint{font-size:15px;color:#526883;line-height:1.6;max-width:78%}.hint.good{color:#197259}.hint.bad{color:#a74051}
+.check{border:0;border-radius:9px;background:#2563eb;color:white;padding:10px 16px;font-size:15px;font-weight:700;white-space:nowrap}
+.legend{display:flex;align-items:center;justify-content:center;gap:9px;color:#526883;font-size:14px;flex-wrap:wrap;margin-top:4px}
+.ramp{width:100px;height:6px;border-radius:10px;background:linear-gradient(90deg,#2685db,#8bbade,#ef8c9b,#e6536d)}
+.chip{background:#f1f5fa;border-radius:20px;padding:4px 8px;color:#51657e}
+.node{cursor:pointer}.node:hover circle{stroke:#14243c;stroke-width:2}.node text{pointer-events:none}
+.guide{font-size:13px;fill:#6f82a0}.device-label{font-size:14px;font-weight:750;fill:#14243c;letter-spacing:.3px}
+.detail{font-size:13px;fill:#697d97}.value{font-size:16px;font-weight:750;fill:#243f60}
+.energy-equation{font-size:15px;font-weight:750;fill:#243f60}
+.flow{filter:drop-shadow(0 0 3px #ffffff99)}
+@media(max-width:940px){
+ .stage.builder{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .stage.builder>svg{grid-column:1/-1;grid-row:1}
+ .stage.builder .slot{max-width:none}
+ .stage.builder .slot[data-slot="0"]{grid-column:1;grid-row:2}
+ .stage.builder .slot[data-slot="1"]{grid-column:2;grid-row:2}
+ .stage.builder .slot[data-slot="2"]{grid-column:2;grid-row:3}
+ .stage.builder .slot[data-slot="3"]{grid-column:1;grid-row:3}
+}
+@media(max-width:520px){
+ .stage.builder{grid-template-columns:minmax(0,1fr)}
+ .stage.builder .slot[data-slot]{grid-column:1;grid-row:auto;max-width:300px}
+}
+@media(max-width:600px){.wrap{padding:14px 9px}.hint{max-width:65%}.part{padding:9px;flex-basis:42%;max-width:none}.check{padding:9px}}
+@media(max-width:340px){.process-readings{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.flow{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap" id="circuitwrap">
+ <div class="top"><span class="eyebrow" id="label">YOUR REFRIGERATION CIRCUIT</span><span class="status" id="status">Assembly bench</span></div>
+ <p class="cycle-note" id="cycle-note" hidden>Click a numbered state to see its properties or a device to explore how it works.</p>
+ <div class="stage" id="stage" aria-label="Refrigeration circuit, clockwise from compressor to condenser to valve to evaporator"></div>
+ <div class="palette" id="palette"></div>
+ <div class="legend" id="legend"></div>
+ <div class="tour-controls" id="tour-controls" aria-label="Cycle walkthrough" hidden>
+  <button id="tour-previous" type="button" hidden>← Previous</button>
+  <button id="tour-start" type="button">Follow the refrigerant</button>
+  <button id="tour-next" type="button" hidden>Next →</button>
+ </div>
+ <div class="state-inspector" id="stateinfo" aria-live="polite" style="display:none"></div>
+ <div class="foot" id="foot"><span class="hint" id="hint"></span><button class="check" id="check">Check my cycle →</button></div>
+</div>
+<script>
+(function(){
+"use strict";
+// Device names and clues used in the assembly exercise, in clockwise cycle order.
+var names=["Compressor","Condenser","Expansion valve","Evaporator"];
+var roles=["raises the vapor pressure","rejects heat to the surroundings","reduces pressure without shaft work","absorbs heat from the cold space"];
+var descriptions={
+ "Compressor":"Uses shaft work to raise the pressure and temperature of vapor before heat is released.",
+ "Condenser":"Releases heat to the surroundings at high pressure. Vapor cools and condenses into liquid.",
+ "Expansion valve":"Lowers the liquid pressure without producing shaft work. Enthalpy stays constant and some liquid flashes into vapor.",
+ "Evaporator":"Absorbs heat from the refrigerated space at low pressure. The liquid–vapor mixture boils into vapor."
+};
+var slotClues=["Low-pressure vapor enters.","Reject heat to the surroundings.","High-pressure liquid enters.","Absorb heat from the cold space."];
+// Explanations and equations shown when the user clicks a numbered state.
+var stateTitles=[
+ "Compressor inlet, Evaporator outlet",
+ "Compressor outlet, condenser inlet",
+ "Condenser outlet, expansion valve inlet",
+ "Expansion valve outlet, evaporator inlet"
+];
+var stateDescriptions=[
+ "Low-pressure vapor leaves the evaporator after absorbing heat from the cooled space. It enters the compressor as saturated or superheated vapor.",
+ "Shaft work raises the vapor’s pressure and temperature. The hot vapor, typically superheated, enters the condenser, where it can release heat to the surroundings.",
+ "The refrigerant has released heat and condensed at high pressure. It leaves the condenser as saturated or subcooled liquid, ready to enter the expansion valve.",
+ "The valve lowers the pressure at constant enthalpy. Some liquid flashes into vapor, and the cold mixture enters the evaporator, where the remaining liquid can boil and absorb heat."
+];
+var stateEquations=[
+ "<i>q</i><sub>L</sub> = <i>h</i><sub>1</sub> − <i>h</i><sub>4</sub>",
+ "<i>η</i><sub>c</sub> = <span class='fraction'><span><i>h</i><sub>2s</sub> − <i>h</i><sub>1</sub></span><span><i>h</i><sub>2</sub> − <i>h</i><sub>1</sub></span></span>",
+ "<i>q</i><sub>H</sub> = <i>h</i><sub>2</sub> − <i>h</i><sub>3</sub>",
+ "<i>h</i><sub>4</sub> = <i>h</i><sub>3</sub>"
+];
+// Indexed by the inlet state, starting with the compressor at state 1.
+var processDescriptions=[
+ "Low-pressure vapor enters from the evaporator. Shaft work raises its pressure and temperature, typically leaving it as superheated vapor. Raising the pressure raises the saturation temperature so the refrigerant can reject heat in the condenser.",
+ "The hot refrigerant releases heat to the surroundings. Superheated vapor cools to saturation and condenses at constant pressure in the model. The high-pressure liquid then flows into the expansion valve.",
+ "The valve lowers the pressure while specific enthalpy stays constant. The refrigerant cools as some of the liquid flashes into vapor. The lower temperature lets it absorb heat in the evaporator.",
+ "The cold refrigerant absorbs heat from the cooled space at constant pressure in the model. The remaining liquid boils, and low-pressure vapor returns to the compressor to repeat the cycle."
+];
+var processEquations=[
+ "<i>w</i><sub>in</sub> = <i>h</i><sub>2</sub> − <i>h</i><sub>1</sub>",
+ stateEquations[2],stateEquations[3],stateEquations[0]
+];
+// Keep the assembly choices and walkthrough position between Streamlit messages.
+var slots=["","","",""],lastArgs={},lastSignature="",counter=0,lastHeight=null,selectedProcess=null;
+var stage=document.getElementById("stage"),hint=document.getElementById("hint");
+var tourControls=document.getElementById("tour-controls"),tourStart=document.getElementById("tour-start");
+var tourPrevious=document.getElementById("tour-previous"),tourNext=document.getElementById("tour-next");
+// Send component events and iframe sizing updates back to the Streamlit page.
+function post(type,extra){window.parent.postMessage(Object.assign({isStreamlitMessage:true,type:type},extra||{}),"*");}
+function value(data){counter++;post("streamlit:setComponentValue",{value:Object.assign({nonce:Date.now()+"-"+counter},data),dataType:"json"});}
+function height(){
+ // Measure content, not the iframe viewport: scrollHeight cannot shrink below
+ // the previous iframe height and causes retained blank space or growth.
+ var content=document.getElementById("circuitwrap");
+ if(!content)return;
+ var measured=Math.max(1,Math.ceil(content.getBoundingClientRect().height)+8);
+ if(measured===lastHeight)return;
+ lastHeight=measured;
+ post("streamlit:setFrameHeight",{height:measured});
+}
+// Escape text before inserting it into the HTML or SVG markup.
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function text(x,y,content,cls,anchor){return '<text x="'+x+'" y="'+y+'" text-anchor="'+(anchor||"middle")+'" class="'+(cls||"detail")+'">'+esc(content)+'</text>';}
+function mathText(x,y,symbol,sub,tail,cls,anchor){
+ return '<text x="'+x+'" y="'+y+'" text-anchor="'+(anchor||"middle")+'" class="'+(cls||"detail")+'">'+esc(symbol)+'<tspan baseline-shift="sub" font-size="9">'+esc(sub)+'</tspan><tspan baseline-shift="baseline">'+esc(tail)+'</tspan></text>';
+}
+function number(value){
+ return Math.abs(value)>=10000||(Math.abs(value)>0&&Math.abs(value)<.01)?value.toExponential(2):value.toFixed(2);
+}
+// Convert solver power from watts to kilowatts for the energy arrows.
+function rateText(x,y,symbol,sub,watts,anchor){
+ var reading=watts==null?"—":number(watts/1000);
+ return mathText(x,y,symbol,sub," = "+reading+" kW","energy-equation",anchor);
+}
+// Format the solver's kelvin and pascal values for the inlet and outlet cards.
+function stateReading(label,index,state){
+ return '<div class="process-reading"><strong>'+label+' · State '+(index+1)+'</strong>'+
+  '<span>'+number(state.t-273.15)+' °C · '+number(state.p/1000)+' kPa</span>'+
+  '<span>'+esc(state.phase)+'</span></div>';
+}
+// Tailor the current step's explanation to the solved outlet state.
+function processDetail(index,result){
+ var outlet=result.states[(index+1)%4];
+ if(index===0){
+  if(result.config&&result.config.efficiency<1&&result.ideal_outlet){
+   return "At the same outlet pressure, ideal compression would reach "+number(result.ideal_outlet.t-273.15)+
+    " °C at state 2s. The actual outlet reaches "+number(outlet.t-273.15)+
+    " °C. Lower efficiency requires more shaft work per kilogram.";
+  }
+  return "Shaft power supplied to the refrigerant: "+number(result.power_w/1000)+" kW.";
+ }
+ if(index===1){
+  return outlet.phase==="Compressed liquid"?
+   "In this cycle, the condenser cools the liquid below its saturation temperature after condensation. This is subcooling.":
+   "In this cycle, the liquid leaves the condenser at saturation.";
+ }
+ if(index===2&&Number.isFinite(outlet.quality)){
+  return (100*outlet.quality).toFixed(1)+"% of the refrigerant mass leaves the valve as vapor. "+
+   "The remaining liquid is available to evaporate and absorb heat.";
+ }
+ if(index===3){
+  return (outlet.phase==="Superheated vapor"?"The vapor warms further above saturation before leaving the evaporator. ":
+   "The refrigerant leaves the evaporator as saturated vapor. ")+
+   "The evaporator absorbs "+number(result.cooling_w/1000)+" kW from the cooled space.";
+ }
+ return "";
+}
+// Build the walkthrough panel from the selected device, its property readings, and its equation.
+function processPanel(index,result){
+ var outlet=(index+1)%4;
+ var panel='<strong>Step '+(index+1)+' of 4 · '+names[index]+' · '+(index+1)+' → '+(outlet+1)+'</strong>'+
+  '<span class="tour-note">Same steady operating cycle</span>';
+ if(result)panel+='<div class="process-readings">'+stateReading("Inlet",index,result.states[index])+
+  stateReading("Outlet",outlet,result.states[outlet])+'</div>';
+ panel+='<p>'+esc(processDescriptions[index])+'</p>';
+ var detail=result?processDetail(index,result):"Adjust the operating inputs to show the inlet and outlet properties.";
+ if(detail)panel+='<p>'+esc(detail)+'</p>';
+ return panel+'<span class="state-equation">'+processEquations[index]+'</span>';
+}
+// Make SVG controls respond to the mouse and to Enter or Space.
+function activateOnClickOrKey(element,action){
+ element.addEventListener("click",action);
+ element.addEventListener("keydown",function(ev){
+  if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();action();}
+ });
+}
+// Blend from blue to red using the state temperature relative to the current cycle.
+function tempColor(t,min,max){
+ var r=Math.max(0,Math.min(1,(t-min)/Math.max(max-min,1))),a=[38,133,219],b=[232,83,109];
+ return "rgb("+a.map(function(n,i){return Math.round(n+(b[i]-n)*r);}).join(",")+")";
+}
+// Draw the SVG symbol for the named device at its position on the loop.
+function device(name,x,y,active){
+ var edge=active?"#2563eb":"#66839f",out='<g transform="translate('+x+','+y+')">';
+ if(name==="Compressor"){
+   out+='<path d="M-49,-34 L43,-23 L43,29 L-49,40 Z" fill="#e8eff8" stroke="'+edge+'" stroke-width="2.5"/><path d="M43,3 H62" stroke="'+edge+'" stroke-width="5"/><circle cx="62" cy="3" r="7" fill="#c6d7eb"/>';
+ }else if(name==="Condenser"||name==="Evaporator"){
+   var hot=name==="Condenser",color=hot?"#e86880":"#338ed5";
+   out+='<rect x="-47" y="-65" width="94" height="130" rx="15" fill="'+(hot?"#fff0f2":"#edf6ff")+'" stroke="'+(active?"#2563eb":(hot?"#f2adba":"#99c5ed"))+'" stroke-width="2"/>';
+   out+='<path d="M0,-64 V-44 H25 Q37,-44 37,-33 Q37,-22 25,-22 H-25 Q-37,-22 -37,-11 Q-37,0 -25,0 H25 Q37,0 37,11 Q37,22 25,22 H-25 Q-37,22 -37,33 Q-37,44 -25,44 H0 V65" fill="none" stroke="'+color+'" stroke-width="7" stroke-linecap="round"/>';
+ }else if(name==="Expansion valve"){
+   out+='<path d="M-37,-24 L37,24 L37,-24 L-37,24 Z" fill="#e4edf8" stroke="'+edge+'" stroke-width="2.5"/><path d="M0,-1 V-40 M-17,-40 H17" stroke="'+edge+'" stroke-width="3"/>';
+ }else{
+   out+='<rect x="-42" y="-27" width="84" height="54" rx="10" fill="#f5f8fd" stroke="#c2d2e6" stroke-width="2" stroke-dasharray="5 5"/>';
+ }
+ return out+'</g>';
+}
+// Rebuild the diagram for assembly or operation and keep track of the focused control.
+function render(args){
+ lastArgs=args||{};var building=args.builder!==false;
+ var focusedData=document.activeElement&&document.activeElement.dataset;
+ var focusSelector=focusedData&&(focusedData.state?'[data-state="'+focusedData.state+'"]':
+  focusedData.process?'[data-process="'+focusedData.process+'"]':null);
+ if(building)selectedProcess=null;
+ var inTour=selectedProcess!==null;
+ var processOutlet=inTour?(selectedProcess+1)%4:null;
+ stage.className="stage"+(building?" builder":"");
+ if(building&&Array.isArray(args.slots)&&args.slots.join("|")!==slots.join("|"))slots=args.slots.slice();
+ var result=args.result||null,states=result?result.states:null,run=!!args.running&&!building;
+ var min=states?Math.min.apply(null,states.map(function(s){return s.t;})):263.15;
+ var max=states?Math.max.apply(null,states.map(function(s){return s.t;})):343.15;
+ var colors=states?states.map(function(s){return tempColor(s.t,min,max);}):["#4e9edb","#e6536d","#eaa0ae","#2685db"];
+ document.getElementById("status").textContent=building?"Assembly bench":(args.invalid?"●  Correct operating inputs":(run?"●  Steady flow":"Ⅱ  Animation paused"));
+ document.getElementById("status").className="status"+(args.invalid&&!building?" invalid":(run?" running":""));
+ document.getElementById("label").textContent=building?"01 / BUILD THE LOOP":"REFRIGERATION CYCLE";
+ document.getElementById("cycle-note").hidden=building;
+ var defs='<defs><marker id="arrB" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#428dd1"/></marker><marker id="arrR" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#e67589"/></marker><marker id="arrW" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="#7288a5"/></marker>';
+ // Each external leg uses its actual state temperature. Heat-exchanger changes
+ // take place in the equipment; compression and throttling change the next leg.
+ var legColors=[colors[1],colors[2],colors[3],colors[0]];
+ // Create the temperature colors and arrowheads used by the four pipe legs.
+ for(var i=0;i<4;i++){
+  defs+='<linearGradient id="g'+i+'"><stop stop-color="'+legColors[i]+'"/><stop offset="1" stop-color="'+legColors[i]+'"/></linearGradient>';
+  defs+='<marker id="arr'+i+'" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 Z" fill="'+colors[i]+'"/></marker>';
+ }
+ defs+='</defs>';
+ var paths=[
+  "M450 106 H652 Q680 106 680 134 V244",
+  "M680 244 V405 Q680 432 650 432 H450",
+  "M450 432 H250 Q220 432 220 405 V244",
+  "M220 244 V134 Q220 106 250 106 H450"
+ ];
+ // Builder side margins reserve room for the menus, even for a wrong device.
+ // Top/bottom menus occupy separate grid rows instead of covering the drawing.
+ var viewBox=building?"-160 24 1220 484":"0 0 900 540";
+ var svg='<svg viewBox="'+viewBox+'" role="'+(building?"img":"group")+'" aria-label="Clockwise vapor-compression refrigeration cycle">'+defs;
+ // Draw each pipe leg as a colored line over a wider pale outline.
+ for(i=0;i<4;i++){
+  svg+='<path id="pipe'+i+'" d="'+paths[i]+'" fill="none" stroke="#e6edf6" stroke-width="18" stroke-linecap="round"/>';
+  svg+='<path d="'+paths[i]+'" fill="none" stroke="'+(building?"#bccde2":("url(#g"+i+")"))+'" stroke-width="9" stroke-linecap="round"/>';
+ }
+ svg+='<path data-flow="to-compressor" d="M333 106 H374" stroke="'+(building?"#9cb2cb":colors[0])+'" stroke-width="3" marker-end="url(#arr0)"/>';
+ svg+='<path data-flow="to-condenser" d="M680 140 V166" stroke="'+(building?"#9cb2cb":colors[1])+'" stroke-width="3" marker-end="url(#arr1)"/>';
+ svg+='<path data-flow="to-valve" d="M560 432 H516" stroke="'+(building?"#9cb2cb":colors[2])+'" stroke-width="3" marker-end="url(#arr2)"'+(selectedProcess===2?' class="active-energy"':'')+'/>';
+ svg+='<path data-flow="to-evaporator" d="M220 376 V337" stroke="'+(building?"#9cb2cb":colors[3])+'" stroke-width="3" marker-end="url(#arr3)"/>';
+ if(!building){
+  var duration=Math.max(2.2,6.4-Math.min(result?result.mass_flow:0.03,.1)*25);
+  // Place four evenly staggered particles on each leg to illustrate steady refrigerant flow.
+  for(i=0;i<4;i++)for(var n=0;n<4;n++){
+    svg+='<circle class="flow" r="3.3" fill="white" opacity=".95"><animateMotion dur="'+duration+'s" begin="'+(-n*duration/4)+'s" repeatCount="indefinite" path="'+paths[i]+'"/></circle>';
+  }
+ }
+ var positions=[[450,106],[680,244],[450,432],[220,244]];
+ var labelPositions=[[450,174],[805,206],[450,488],[94,206]];
+ // Draw assigned devices during assembly or clickable device symbols during operation.
+ positions.forEach(function(p,index){
+  var name=building?slots[index]:names[index];
+  var focusDevice=inTour?selectedProcess:{"1":3,"2":0,"3":1,"4":2}[args.focus];
+  if(building){
+   if(name)svg+=device(name,p[0],p[1],false);
+   return;
+  }
+  var bounds=index%2===0?[116,89]:[108,142];
+  svg+='<g class="process-button" data-process="'+index+'" role="button" tabindex="0" aria-pressed="'+
+   (selectedProcess===index)+'" aria-label="Explore '+name+'">'+
+   '<rect class="device-hit" x="'+(p[0]-bounds[0]/2)+'" y="'+(p[1]-bounds[1]/2)+
+   '" width="'+bounds[0]+'" height="'+bounds[1]+'" rx="12" fill="transparent"/>'+
+   device(name,p[0],p[1],index===focusDevice)+
+   text(labelPositions[index][0],labelPositions[index][1],name.toUpperCase(),"device-label")+'</g>';
+ });
+ if(building){
+  svg+=text(450,251,"Four components. One continuous loop.","device-label");
+  svg+=text(450,280,"Which device belongs in each position?","detail");
+  svg+=text(450,307,"Use the component cards or the device menus.","guide");
+ }else{
+  svg+='<path data-energy="evaporator" d="M100 244 H173" stroke="#428dd1" stroke-width="4" marker-end="url(#arrB)"'+(selectedProcess===3?' class="active-energy"':'')+'/>';
+  svg+='<path data-energy="condenser" d="M727 244 H805" stroke="#e67589" stroke-width="4" marker-end="url(#arrR)"'+(selectedProcess===1?' class="active-energy"':'')+'/>';
+  svg+='<path data-energy="compressor" d="M450 30 V72" stroke="#7288a5" stroke-width="3" marker-end="url(#arrW)"'+(selectedProcess===0?' class="active-energy"':'')+'/>';
+  // Explanatory labels stay visible even before a valid numerical solution.
+  svg+=rateText(100,227,"Q̇","L",result?result.cooling_w:null);
+  svg+=rateText(805,227,"Q̇","H",result?result.rejection_w:null);
+  svg+=rateText(450,19,"Ẇ","in",result?result.power_w:null);
+  if(result){
+   svg+=text(450,262,"COEFFICIENT OF PERFORMANCE","guide");
+   svg+='<text x="450" y="315" text-anchor="middle" fill="#14243c" font-size="48" font-weight="750">'+number(result.cop)+'</text>';
+   svg+=text(450,341,"kW of cooling per kW of shaft input","detail");
+  }
+  var np=[[300,106],[600,106],[600,432],[300,432]];
+  // Draw each numbered state and mark the active device's outlet during the walkthrough.
+  np.forEach(function(p,j){
+   var s=states?states[j]:null,focus=!inTour&&args.focus===String(j+1),top=j<2;
+   svg+='<g class="node" data-state="'+(j+1)+'" role="button" tabindex="0" aria-pressed="'+(focus?"true":"false")+'" aria-label="Inspect state '+(j+1)+'"><circle cx="'+p[0]+'" cy="'+p[1]+'" r="17" fill="'+colors[j]+'" stroke="'+(focus?"#14243c":"white")+'" stroke-width="'+(focus?4:3)+'"/><text x="'+p[0]+'" y="'+(p[1]+5)+'" text-anchor="middle" fill="white" font-size="13" font-weight="750">'+(j+1)+'</text></g>';
+   if(s){
+    svg+=text(p[0],top?63:470,number(s.t-273.15)+" °C · "+number(s.p/1000)+" kPa","value");
+    var phase=s.phase.replace("Liquid–vapor mixture","Liquid + vapor");
+    svg+=text(p[0],top?81:488,phase,"detail");
+   }
+   if(j===processOutlet)svg+='<circle class="tour-marker" cx="'+p[0]+'" cy="'+p[1]+'" r="23" fill="none" stroke="#14243c" stroke-width="3"/>';
+  });
+ }
+ svg+='</svg>';stage.innerHTML=svg;
+ if(building){
+  // Build a drop target and component menu for each assembly position.
+  for(i=0;i<4;i++){
+   var div=document.createElement("div");div.className="slot"+(slots[i]?" filled":"");div.dataset.slot=i;
+   var options='<option value="">Choose a component</option>';
+   // List every device in the menu and keep the current assignment selected.
+   names.forEach(function(name){options+='<option '+(slots[i]===name?"selected ":"")+'value="'+name+'">'+name+'</option>';});
+   div.innerHTML='<small>DEVICE '+String.fromCharCode(65+i)+'</small><select aria-label="Component for device '+String.fromCharCode(65+i)+'">'+options+'</select><div class="slot-clue">'+esc(slotClues[i])+'</div>';
+   // Attach the menu and drag-and-drop events to this slot only.
+   (function(index,el){
+    el.querySelector("select").addEventListener("change",function(ev){slots[index]=ev.target.value;hint.className="hint";hint.textContent="Follow the arrows. Each component has a different job.";renderLocal();});
+    el.addEventListener("dragover",function(ev){ev.preventDefault();el.classList.add("over");});
+    el.addEventListener("dragleave",function(){el.classList.remove("over");});
+    el.addEventListener("drop",function(ev){ev.preventDefault();var name=ev.dataTransfer.getData("text/plain");if(names.indexOf(name)>=0){slots[index]=name;renderLocal();}});
+   })(i,div);stage.appendChild(div);
+  }
+ }
+ var palette=document.getElementById("palette");palette.innerHTML="";palette.style.display=building?"flex":"none";
+ // Build the draggable cards from the device names and their clues.
+ ["Evaporator","Expansion valve","Compressor","Condenser"].forEach(function(name){
+  var button=document.createElement("button");button.className="part";button.draggable=true;
+  button.innerHTML='<span class="part-name">⠿ '+esc(name)+'</span><span class="part-description">'+esc(descriptions[name])+'</span>';
+  button.title="Drag to a device position, or use its menu";
+  button.addEventListener("dragstart",function(ev){ev.dataTransfer.setData("text/plain",name);});palette.appendChild(button);
+ });
+ document.getElementById("check").style.display=building?"block":"none";
+ document.getElementById("foot").style.display=building||args.invalid?"flex":"none";
+ document.getElementById("legend").innerHTML=building?'<span class="chip">A → B → C → D → A</span>':
+  '<span>Colder</span><span class="ramp"></span><span>Hotter</span>';
+ // Show either the walkthrough panel or the explanation of the selected state.
+ var inspector=document.getElementById("stateinfo");
+ inspector.style.display=building?"none":"block";
+ tourControls.hidden=building;
+ tourPrevious.hidden=!inTour;
+ tourNext.hidden=!inTour;
+ tourStart.textContent=inTour?"Replay":"Follow the refrigerant";
+ if(!building){
+  var selected=Math.max(0,Math.min(3,Number(args.focus||"1")-1));
+  inspector.innerHTML=inTour?processPanel(selectedProcess,result):
+   '<strong>State '+(selected+1)+': '+esc(stateTitles[selected])+'</strong><p>'+esc(stateDescriptions[selected])+
+   '</p><span class="state-equation">'+stateEquations[selected]+'</span>';
+  hint.className="hint";hint.style.maxWidth="100%";
+  hint.textContent=args.invalid&&!inTour?"Select a state or device to explore. Correct the operating inputs to calculate numerical properties.":"";
+  // Wire the state markers to update the inspector and the Streamlit table selection.
+  stage.querySelectorAll(".node").forEach(function(node){
+   activateOnClickOrKey(node,function(){
+    var selectedNumber=node.dataset.state;
+    selectedProcess=null;
+    // Respond locally before waiting for the Python rerun, including invalid inputs.
+    render(Object.assign({},lastArgs,{focus:selectedNumber}));
+    value({event:"focus",state:selectedNumber});
+   });
+  });
+  // Wire each device symbol to open its corresponding walkthrough step.
+  stage.querySelectorAll(".process-button").forEach(function(button){
+   activateOnClickOrKey(button,function(){showProcess(Number(button.dataset.process));});
+  });
+  // Restore keyboard focus after replacing the SVG and pause its animation when requested.
+  var focusedControl=focusSelector&&stage.querySelector(focusSelector);
+  if(focusedControl)focusedControl.focus();
+  if(!run){stage.querySelectorAll("svg").forEach(function(el){if(el.pauseAnimations)el.pauseAnimations();});}
+ }
+ height();
+}
+function showProcess(index){
+ selectedProcess=index;
+ render(lastArgs);
+}
+// Start at the compressor or move between devices, wrapping at either end of the loop.
+tourStart.addEventListener("click",function(){showProcess(0);});
+tourPrevious.addEventListener("click",function(){showProcess((selectedProcess+3)%4);});
+tourNext.addEventListener("click",function(){showProcess((selectedProcess+1)%4);});
+function renderLocal(){var copy=Object.assign({},lastArgs,{slots:slots.slice()});render(copy);}
+// Check for missing, repeated, or misplaced devices before reporting a completed loop.
+document.getElementById("check").addEventListener("click",function(){
+ var empty=slots.indexOf("");
+ if(empty>=0){hint.textContent="Device "+String.fromCharCode(65+empty)+" still needs a component.";hint.className="hint bad";height();return;}
+ if(new Set(slots).size!==4){hint.textContent="Use each component exactly once. A complete loop needs all four jobs.";hint.className="hint bad";height();return;}
+ var wrong=slots.findIndex(function(name,index){return name!==names[index];});
+ if(wrong>=0){hint.textContent="Look again at device "+String.fromCharCode(65+wrong)+": this position needs a device that "+roles[wrong]+".";hint.className="hint bad";height();return;}
+ hint.textContent="Cycle complete. Your refrigerator is ready to operate.";hint.className="hint good";
+ value({event:"assembled",slots:slots.slice()});height();
+});
+// Render when Streamlit sends changed inputs or assembly state.
+window.addEventListener("message",function(ev){
+ if(!ev.data||ev.data.type!=="streamlit:render")return;
+ var args=ev.data.args||{},signature=JSON.stringify(args);
+ if(signature!==lastSignature){lastSignature=signature;render(args);}
+});
+window.addEventListener("resize",height);
+// Notify Streamlit when layout changes alter the content height.
+if(typeof ResizeObserver!=="undefined"){
+ var contentObserver=new ResizeObserver(height);
+ contentObserver.observe(document.getElementById("circuitwrap"));
+}
+post("streamlit:componentReady",{apiVersion:1});
+render({builder:true,slots:slots});
+})();
+</script>
+</body>
+</html>
